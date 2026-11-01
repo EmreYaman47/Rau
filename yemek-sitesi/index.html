@@ -1,52 +1,62 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Yemek Sitem</title>
-    <style>
-        body {
-            font-family: Arial;
-            background-color: lightyellow;
-            text-align: center;
-        }
-        h1 {
-            color: orange;
-        }
-        .yemek {
-            background-color: white;
-            border: 1px solid gray;
-            margin: 20px auto;
-            padding: 15px;
-            max-width: 300px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Yemek Sitem menüsü: peynirli hamburger, sucuklu pizza ve domates soslu makarna. Ürünleri ve fiyatlarını keşfedin.">
+  <title>Menü | Yemek Sitem</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <h1>Yemek Sitem</h1>
-    <p>Yemek siteme hoş geldiniz.</p>
-    <hr>
-    <h2>Menümüz</h2>
-
-    <div class="yemek">
-        <h3>🍔 Hamburger</h3>
-        <p>Peynirli hamburger</p>
-        <p>150 TL</p>
+  <a class="skip-link" href="#icerik">İçeriğe geç</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html"><span class="brand-icon" aria-hidden="true">✳</span> Yemek Sitem</a>
+      <nav aria-label="Ana menü"><a href="#menu">Menü</a><a href="#hakkinda">Hakkında</a></nav>
     </div>
-
-    <div class="yemek">
-        <h3>🍕 Pizza</h3>
-        <p>Sucuklu pizza</p>
-        <p>200 TL</p>
-    </div>
-
-    <div class="yemek">
-        <h3>🍝 Makarna</h3>
-        <p>Domates soslu makarna</p>
-        <p>100 TL</p>
-    </div>
-
-    <hr>
-    <p>Hazırlayan: Ben</p>
+  </header>
+  <main id="icerik" tabindex="-1">
+    <section class="hero container" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">İYİ YEMEK, SADECE BİR SEÇİM UZAKTA</p>
+        <h1 id="hero-title">Canın ne <span>çekiyor?</span></h1>
+        <p class="hero-description">Klasik tatlar, kolay bir seçim. Favorini bulmak için menümüze göz at.</p>
+        <a class="button" href="#menu">Menüyü keşfet <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true"><span class="art-label">MENÜDEN BİR KLASİK</span><span class="hero-emoji">🍕</span><span class="art-caption">Bir dilim mutluluk.</span></div>
+    </section>
+    <section class="menu-section container" id="menu" aria-labelledby="menu-title">
+      <div class="section-heading"><div><p class="eyebrow">FAVORİNİ SEÇ</p><h2 id="menu-title">Menümüz</h2></div><p>3 klasik lezzet</p></div>
+      <div class="menu-grid">
+        <article class="yemek" aria-labelledby="hamburger-title">
+          <div class="food-art burger" aria-hidden="true"><span>🍔</span></div>
+          <div class="card-body">
+            <p class="category">BURGER</p><h3 id="hamburger-title">Hamburger</h3>
+            <p class="description">Peynirli hamburger</p>
+            <div class="card-bottom"><p class="price"><data value="150">150 <span>TL</span></data></p><details><summary>Detaylar<span class="sr-only">: Hamburger</span></summary><p>Peynirli hamburger. Alerjen bilgisi için sipariş öncesinde işletmeye danışın.</p></details></div>
+          </div>
+        </article>
+        <article class="yemek" aria-labelledby="pizza-title">
+          <div class="food-art pizza" aria-hidden="true"><span>🍕</span></div>
+          <div class="card-body">
+            <p class="category">PİZZA</p><h3 id="pizza-title">Pizza</h3>
+            <p class="description">Sucuklu pizza</p>
+            <div class="card-bottom"><p class="price"><data value="200">200 <span>TL</span></data></p><details><summary>Detaylar<span class="sr-only">: Pizza</span></summary><p>Sucuklu pizza. Alerjen bilgisi için sipariş öncesinde işletmeye danışın.</p></details></div>
+          </div>
+        </article>
+        <article class="yemek" aria-labelledby="makarna-title">
+          <div class="food-art pasta" aria-hidden="true"><span>🍝</span></div>
+          <div class="card-body">
+            <p class="category">MAKARNA</p><h3 id="makarna-title">Makarna</h3>
+            <p class="description">Domates soslu makarna</p>
+            <div class="card-bottom"><p class="price"><data value="100">100 <span>TL</span></data></p><details><summary>Detaylar<span class="sr-only">: Makarna</span></summary><p>Domates soslu makarna. Alerjen bilgisi için sipariş öncesinde işletmeye danışın.</p></details></div>
+          </div>
+        </article>
+      </div>
+      <p class="menu-note">Bu sayfa menü tanıtımı içindir. Çevrim içi sipariş alınmamaktadır.</p>
+    </section>
+    <section class="about container" id="hakkinda" aria-labelledby="about-title"><p class="eyebrow">SOFRAMIZA HOŞ GELDİN</p><h2 id="about-title">Az seçenek. Sevilen lezzetler.</h2><p>Yemek siteme hoş geldiniz. Hamburger, pizza ve makarna; menümüzün üç klasiğini tek bir yerde keşfedin.</p></section>
+  </main>
+  <footer class="container site-footer"><a class="brand" href="./index.html">Yemek Sitem</a><p>Hazırlayan: Ben</p><a href="#menu">Menüye dön <span aria-hidden="true">↑</span></a></footer>
 </body>
 </html>
