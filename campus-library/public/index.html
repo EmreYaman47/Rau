@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#19322a">
+  <title>Campus Library</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Library navigation">
+    <a class="brand" href="#catalog">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Campus<br>Library</span>
+    </a>
+    <nav class="navigation" aria-label="Pages">
+      <a href="#catalog" data-page="catalog"><span class="nav-icon" aria-hidden="true">▤</span> Catalog</a>
+      <a href="#members" data-page="members"><span class="nav-icon" aria-hidden="true">◎</span> Members</a>
+      <a href="#loans" data-page="loans"><span class="nav-icon" aria-hidden="true">⇄</span> Loans</a>
+      <a href="#loans/overdue" data-page="overdue"><span class="nav-icon" aria-hidden="true">◷</span> Overdue <span id="overdue-count" class="nav-count" hidden></span></a>
+    </nav>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumb"><a href="#catalog">Library desk</a><span aria-hidden="true">/</span><span id="location">Catalog</span></div>
+      <button class="button primary" type="button" data-action="new-loan"><span aria-hidden="true">+</span> New loan</button>
+    </header>
+    <main id="screen" class="screen" tabindex="-1">
+      <p role="status">Loading library…</p>
+    </main>
+  </div>
+
+  <dialog id="editor" aria-labelledby="dialog-title">
+    <div class="dialog-content">
+      <header class="dialog-heading">
+        <h2 id="dialog-title"></h2>
+        <button class="icon-button" type="button" data-action="close-dialog" aria-label="Close dialog">×</button>
+      </header>
+      <form id="editor-form">
+        <div id="fields"></div>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+        <footer class="dialog-footer">
+          <button class="button" type="button" data-action="close-dialog">Cancel</button>
+          <button class="button primary" type="submit" id="save-button">Save</button>
+        </footer>
+      </form>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

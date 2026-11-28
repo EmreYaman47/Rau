@@ -1,0 +1,10 @@
+{
+  "name": "campus-library",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A library catalog and circulation desk for student projects.",
+  "engines": { "node": ">=24" },
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^5.2.1" }
+}
