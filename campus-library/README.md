@@ -11,7 +11,7 @@ npm ci
 npm start
 ```
 
-Open [Campus Library](http://localhost:3000). The first run creates `data/library.sqlite` and adds eight sample books, five fictional members and example loans. Subsequent runs keep the existing records. To use another port, set `CAMPUS_LIBRARY_PORT` before starting.
+Open [Campus Library](http://127.0.0.1:3000). The first run creates `data/library.sqlite` and adds eight sample books, five fictional members and example loans. Subsequent runs keep the existing records. Set `CAMPUS_LIBRARY_PORT` to use another port. Run `npm run dev` to restart the development server when source files change.
 
 ## Four screens
 
@@ -30,11 +30,18 @@ Open [Campus Library](http://localhost:3000). The first run creates `data/librar
 4. Open **Overdue**. Return Maya Santos’s overdue copy of Piranesi. The overdue list updates and a copy becomes available again.
 5. Open **Loans → Returned** to show where the record went.
 
-## How the code is laid out
+## How it follows the course examples
 
-- `public/index.html`, `styles.css` and `app.js` make the browser interface. The browser requests JSON from Express.
-- `server.js` validates book and member details, and handles lending and returns. At checkout it checks the available count and inserts the loan inside one SQLite transaction.
-- `db.js` sets up three tables: books, members and loans. A loan connects one book with one member. Availability is total copies minus open loans. A return sets the returned date and preserves loan history.
+| Material from Teams | Where to see the same idea in Campus Library |
+| --- | --- |
+| SampleWebApp | `server.js` opens the database and starts the server. `app.js` defines Express routes and validation. `db.js` holds the SQLite tables and queries. |
+| Review Q15 and Q17 | `public/app.js` builds elements with DOM methods, adds record values as text nodes and updates a list with `replaceChildren`. |
+| Review Q28 and Q46 | The browser checks the HTTP result from `fetch`. Express validates the form values again and returns a JSON message for the field if it rejects a request. |
+| Review Q54, Q56 and Q60 | A loan joins a book and a member. A checkout checks availability and inserts the loan in one transaction. |
+
+For example, the **Check out** form sends `POST /api/loans`. Express validates the book, member and date. SQLite records the loan. The browser reloads the catalog data, so the availability and loan history show the same result.
+
+Run `npm test` to exercise the API with an in-memory SQLite database. The tests cover validation, due dates, the last available copy and return history.
 
 ## References
 

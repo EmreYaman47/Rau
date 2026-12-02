@@ -93,7 +93,7 @@ export function openLibrary(file) {
   return db;
 }
 
-export function transaction(db, work) {
+function transaction(db, work) {
   db.exec('BEGIN IMMEDIATE');
   try {
     const result = work();
@@ -126,4 +126,99 @@ export function librarySnapshot(db) {
     ORDER BY returned_on IS NOT NULL, due_date, loans.id
   `).all(today);
   return { books, members, loans, categories, today, defaultDue: day(14) };
+}
+
+export class LibraryError extends Error {
+  constructor(message, code, field) {
+    super(message);
+    this.code = code;
+    this.field = field;
+  }
+}
+
+function requireRecord(record, label) {
+  if (!record) throw new LibraryError(`${label} could not be found.`, 'not_found');
+  return record;
+}
+
+function activeCopies(db, bookId) {
+  return db.prepare('SELECT COUNT(*) AS count FROM loans WHERE book_id = ? AND returned_on IS NULL')
+    .get(bookId).count;
+}
+
+function saveUniqueRecord(write, constraint, message, field) {
+  try {
+    return write();
+  } catch (error) {
+    if (error.message?.includes(`UNIQUE constraint failed: ${constraint}`)) {
+      throw new LibraryError(message, 'conflict', field);
+    }
+    throw error;
+  }
+}
+
+export function insertBook(db, { title, author, isbn, category, copies, description }) {
+  return saveUniqueRecord(() => {
+    const result = db.prepare(`
+      INSERT INTO books (title, author, isbn, category, copies, description)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(title, author, isbn, category, copies, description);
+    return Number(result.lastInsertRowid);
+  }, 'books.isbn', 'This ISBN is already in the catalog.', 'isbn');
+}
+
+export function updateBook(db, bookId, { title, author, isbn, category, copies, description }) {
+  saveUniqueRecord(() => transaction(db, () => {
+    requireRecord(db.prepare('SELECT id FROM books WHERE id = ?').get(bookId), 'This book');
+    const checkedOut = activeCopies(db, bookId);
+    if (copies < checkedOut) {
+      throw new LibraryError(`At least ${checkedOut} copies are currently on loan.`, 'conflict', 'copies');
+    }
+    db.prepare(`
+      UPDATE books SET title = ?, author = ?, isbn = ?, category = ?, copies = ?, description = ?
+      WHERE id = ?
+    `).run(title, author, isbn, category, copies, description, bookId);
+  }), 'books.isbn', 'This ISBN is already in the catalog.', 'isbn');
+}
+
+export function insertMember(db, { name, email }) {
+  return saveUniqueRecord(() => {
+    const result = db.prepare('INSERT INTO members (name, email, joined_on) VALUES (?, ?, ?)')
+      .run(name, email, day());
+    return Number(result.lastInsertRowid);
+  }, 'members.email', 'This email is already registered.', 'email');
+}
+
+export function updateMember(db, memberId, { name, email }) {
+  saveUniqueRecord(() => {
+    const result = db.prepare('UPDATE members SET name = ?, email = ? WHERE id = ?')
+      .run(name, email, memberId);
+    if (!result.changes) throw new LibraryError('This member could not be found.', 'not_found');
+  }, 'members.email', 'This email is already registered.', 'email');
+}
+
+export function checkOutBook(db, { bookId, memberId, checkoutDay, dueDate }) {
+  return transaction(db, () => {
+    const book = requireRecord(db.prepare('SELECT copies FROM books WHERE id = ?').get(bookId), 'This book');
+    requireRecord(db.prepare('SELECT id FROM members WHERE id = ?').get(memberId), 'This member');
+    const existing = db.prepare(`
+      SELECT id FROM loans WHERE book_id = ? AND member_id = ? AND returned_on IS NULL
+    `).get(bookId, memberId);
+    if (existing) {
+      throw new LibraryError('This member already has a copy of this book.', 'conflict', 'memberId');
+    }
+    if (activeCopies(db, bookId) >= book.copies) {
+      throw new LibraryError('All copies of this book are currently on loan.', 'conflict', 'bookId');
+    }
+    const result = db.prepare(`
+      INSERT INTO loans (book_id, member_id, checked_out_on, due_date) VALUES (?, ?, ?, ?)
+    `).run(bookId, memberId, checkoutDay, dueDate);
+    return Number(result.lastInsertRowid);
+  });
+}
+
+export function returnLoan(db, loanId) {
+  requireRecord(db.prepare('SELECT id FROM loans WHERE id = ?').get(loanId), 'This loan');
+  db.prepare('UPDATE loans SET returned_on = ? WHERE id = ? AND returned_on IS NULL')
+    .run(day(), loanId);
 }

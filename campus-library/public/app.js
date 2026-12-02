@@ -9,19 +9,29 @@ const toast = document.querySelector('#toast');
 const filters = { query: '', category: '', sort: 'title', member: '' };
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const statusLabels = { active: 'On loan', overdue: 'Overdue', returned: 'Returned' };
-const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 let library;
 let editor;
 let saving = false;
 let toastTimer;
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => entities[character]);
+function element(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (value !== undefined && value !== null && value !== false) {
+      node.setAttribute(name, value === true ? '' : String(value));
+    }
+  }
+  for (const child of children) {
+    if (child instanceof Node) node.appendChild(child);
+    else if (child !== null && child !== undefined) {
+      node.appendChild(document.createTextNode(String(child)));
+    }
+  }
+  return node;
 }
 
 function showDate(value) {
-  if (!value) return '—';
-  return dateFormat.format(new Date(`${value}T12:00:00`));
+  return value ? dateFormat.format(new Date(`${value}T12:00:00`)) : '—';
 }
 
 function route() {
@@ -35,18 +45,19 @@ function go(path) {
 }
 
 async function api(path, method = 'GET', data) {
-  const options = { method };
-  if (data !== undefined) {
-    options.headers = { 'Content-Type': 'application/json' };
-    options.body = JSON.stringify(data);
-  }
-  const response = await fetch(`/api/${path}`, options);
-  const result = await response.json();
+  const response = await fetch(`/api/${path}`, {
+    method,
+    headers: data === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: data === undefined ? undefined : JSON.stringify(data),
+  });
+  const isJson = response.headers.get('Content-Type')?.includes('application/json');
+  const result = isJson ? await response.json() : null;
   if (!response.ok) {
-    const error = new Error(result.error || 'Something went wrong.');
-    error.field = result.field;
+    const error = new Error(result?.error || `Request failed (${response.status}).`);
+    error.field = result?.field;
     throw error;
   }
+  if (result === null) throw new Error('The server did not return library data.');
   return result;
 }
 
@@ -57,37 +68,43 @@ function notify(message) {
 }
 
 function button(label, action, { id, style = '', disabled = false } = {}) {
-  return `<button type="button" class="button ${style}" data-action="${action}"${id ? ` data-id="${id}"` : ''}${disabled ? ' disabled' : ''}>${label}</button>`;
+  return element('button', { type: 'button', class: `button ${style}`, 'data-action': action, 'data-id': id, disabled }, label);
 }
 
-function heading(title, subtitle, action = '') {
-  return `<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
+function link(label, path, attributes = {}) {
+  return element('a', { href: `#${path}`, ...attributes }, label);
+}
+
+function heading(title, subtitle, action) {
+  return element('div', { class: 'page-heading' },
+    element('div', {}, element('h1', {}, title), element('p', {}, subtitle)), action);
 }
 
 function empty(title, description) {
-  return `<div class="empty"><h3>${title}</h3><p>${description}</p></div>`;
+  return element('div', { class: 'empty' }, element('h3', {}, title), element('p', {}, description));
 }
 
-function search(label, key, value, placeholder) {
-  return `<label class="search"><span class="sr-only">${label}</span><span class="search-icon" aria-hidden="true">⌕</span>
-    <input type="search" id="${key}" value="${escapeHtml(value)}" placeholder="${placeholder}" autocomplete="off">
-  </label>`;
+function search(label, id, value, placeholder) {
+  return element('label', { class: 'search' },
+    element('span', { class: 'sr-only' }, label),
+    element('span', { class: 'search-icon', 'aria-hidden': 'true' }, '⌕'),
+    element('input', { type: 'search', id, value, placeholder, autocomplete: 'off' }));
 }
 
-function option(value, label, selected) {
-  return `<option value="${escapeHtml(value)}"${String(value) === String(selected) ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+function options(choices, selected) {
+  return choices.map(([value, label]) =>
+    element('option', { value, selected: String(value) === String(selected) }, label));
 }
 
 function cover(book) {
-  const fallback = `<span class="cover-fallback" aria-hidden="true"${book.cover ? ' hidden' : ''}>
-    ${escapeHtml(book.title)}<small>${escapeHtml(book.author)}</small></span>`;
-  const image = book.cover ? `<img src="/covers/${book.cover}.jpg" alt="" decoding="async">` : '';
-  return `<div class="cover-stage ${book.tone}">${image}${fallback}</div>`;
+  const fallback = element('span', { class: 'cover-fallback', 'aria-hidden': 'true', hidden: Boolean(book.cover) },
+    book.title, element('small', {}, book.author));
+  const image = book.cover ? element('img', { src: `/covers/${encodeURIComponent(book.cover)}.jpg`, alt: '', decoding: 'async' }) : null;
+  return element('div', { class: `cover-stage ${book.tone}` }, image, fallback);
 }
 
-function stockTag(book) {
-  if (!book.available) return '<span class="tag unavailable">On loan</span>';
-  return `<span class="tag available">${book.available} available</span>`;
+function tag(label, style = '') {
+  return element('span', { class: `tag ${style}` }, label);
 }
 
 function totals() {
@@ -100,86 +117,87 @@ function totals() {
 }
 
 function stat(label, value, icon, path, alert = false) {
-  return `<a class="stat${alert ? ' alert' : ''}" href="#${path}">
-    <div><span class="stat-label">${label}</span><strong class="stat-value">${value}</strong></div>
-    <span class="stat-icon" aria-hidden="true">${icon}</span>
-  </a>`;
+  return element('a', { class: alert ? 'stat alert' : 'stat', href: `#${path}` },
+    element('div', {}, element('span', { class: 'stat-label' }, label),
+      element('strong', { class: 'stat-value' }, value)),
+    element('span', { class: 'stat-icon', 'aria-hidden': 'true' }, icon));
 }
 
 function catalog() {
   const count = totals();
-  const available = route().section === 'available';
-  return `
-    ${heading('Library catalog', 'Find a title and see which copies are ready to lend.', button('+ Add book', 'add-book'))}
-    <div class="stats" aria-label="Library overview">
-      ${stat('Book titles', count.books, '▤', 'catalog')}
-      ${stat('Available copies', count.copies, '✓', 'catalog/available')}
-      ${stat('On loan', count.active, '⇄', 'loans')}
-      ${stat('Overdue', count.overdue, '◷', 'loans/overdue', true)}
-    </div>
-    <section aria-labelledby="collection-title">
-      <div class="section-heading"><h2 id="collection-title">Collection</h2><span id="book-count" class="result-count" aria-live="polite"></span></div>
-      <div class="toolbar">
-        ${search('Search books', 'book-search', filters.query, 'Search by title, author or ISBN')}
-        <select id="category" aria-label="Filter by category">
-          ${option('', 'All categories', filters.category)}
-          ${library.categories.map((name) => option(name, name, filters.category)).join('')}
-        </select>
-        <select id="availability" aria-label="Filter by availability">
-          ${option('all', 'All availability', available ? 'available' : 'all')}
-          ${option('available', 'Available only', available ? 'available' : 'all')}
-        </select>
-        <select id="sort" aria-label="Sort books">
-          ${option('title', 'Title A–Z', filters.sort)}
-          ${option('author', 'Author A–Z', filters.sort)}
-          ${option('stock', 'Most available', filters.sort)}
-        </select>
-      </div>
-      <div class="book-grid" id="book-grid"></div>
-    </section>`;
+  const selectedAvailability = route().section === 'available' ? 'available' : 'all';
+  return element('div', {},
+    heading('Library catalog', 'Find a title and see which copies are ready to lend.', button('+ Add book', 'add-book')),
+    element('div', { class: 'stats', 'aria-label': 'Library overview' },
+      stat('Book titles', count.books, '▤', 'catalog'),
+      stat('Available copies', count.copies, '✓', 'catalog/available'),
+      stat('On loan', count.active, '⇄', 'loans'),
+      stat('Overdue', count.overdue, '◷', 'loans/overdue', true)),
+    element('section', { 'aria-labelledby': 'collection-title' },
+      element('div', { class: 'section-heading' },
+        element('h2', { id: 'collection-title' }, 'Collection'),
+        element('span', { id: 'book-count', class: 'result-count', 'aria-live': 'polite' })),
+      element('div', { class: 'toolbar' },
+        search('Search books', 'book-search', filters.query, 'Search by title, author or ISBN'),
+        element('select', { id: 'category', 'aria-label': 'Filter by category' },
+          ...options([['', 'All categories'], ...library.categories.map((name) => [name, name])], filters.category)),
+        element('select', { id: 'availability', 'aria-label': 'Filter by availability' },
+          ...options([['all', 'All availability'], ['available', 'Available only']], selectedAvailability)),
+        element('select', { id: 'sort', 'aria-label': 'Sort books' },
+          ...options([['title', 'Title A–Z'], ['author', 'Author A–Z'], ['stock', 'Most available']], filters.sort))),
+      element('div', { id: 'book-grid', class: 'book-grid' })));
+}
+
+function bookCard(book) {
+  const stock = book.available ? tag(`${book.available} available`, 'available') : tag('On loan', 'unavailable');
+  return element('a', { class: 'book-card', href: `#book/${book.id}` },
+    cover(book),
+    element('div', { class: 'card-copy' },
+      element('h3', { class: 'card-title' }, book.title),
+      element('p', { class: 'card-author' }, book.author),
+      element('div', { class: 'card-footer' }, tag(book.category), stock)));
 }
 
 function renderBooks() {
   const query = filters.query.trim().toLowerCase();
   const available = route().section === 'available';
   const books = library.books.filter((book) => {
-    const matches = `${book.title} ${book.author} ${book.isbn || ''}`.toLowerCase().includes(query);
-    return matches
-      && (!filters.category || book.category === filters.category)
-      && (!available || book.available > 0);
+    const matches = `${book.title} ${book.author} ${book.isbn ?? ''}`.toLowerCase().includes(query);
+    return matches && (!filters.category || book.category === filters.category) && (!available || book.available > 0);
   });
   if (filters.sort === 'author') books.sort((a, b) => a.author.localeCompare(b.author));
   if (filters.sort === 'stock') books.sort((a, b) => b.available - a.available);
+
   document.querySelector('#book-count').textContent = `${books.length} of ${library.books.length} titles`;
-  document.querySelector('#book-grid').innerHTML = books.length ? books.map((book) => `
-    <a class="book-card" href="#book/${book.id}">
-      ${cover(book)}
-      <div class="card-copy">
-        <h3 class="card-title">${escapeHtml(book.title)}</h3>
-        <p class="card-author">${escapeHtml(book.author)}</p>
-        <div class="card-footer"><span class="tag">${escapeHtml(book.category)}</span>${stockTag(book)}</div>
-      </div>
-    </a>`).join('') : empty('No matching books', 'Try another search or clear a filter.');
+  const cards = books.length ? books.map(bookCard) : [empty('No matching books', 'Try another search or clear a filter.')];
+  document.querySelector('#book-grid').replaceChildren(...cards);
+}
+
+function table(label, columns, rows) {
+  const headers = columns.map((column) => element('th', { scope: 'col' }, column));
+  headers.push(element('th', { scope: 'col' }, element('span', { class: 'sr-only' }, 'Action')));
+  return element('div', { class: 'panel table-panel', tabindex: '0', role: 'region', 'aria-label': label },
+    element('table', {}, element('thead', {}, element('tr', {}, ...headers)), element('tbody', {}, ...rows)));
 }
 
 function loansTable(loans, showBook = true) {
   if (!loans.length) return empty('No loans here', 'Loans matching this view will appear here.');
-  return `<div class="panel table-panel" tabindex="0" role="region" aria-label="Loan records">
-    <table><thead><tr>
-      ${showBook ? '<th scope="col">Book</th>' : ''}<th scope="col">Member</th>
-      <th scope="col">Checked out</th><th scope="col">Due date</th>
-      <th scope="col">Status</th><th scope="col"><span class="sr-only">Action</span></th>
-    </tr></thead><tbody>
-    ${loans.map((loan) => `<tr>
-      ${showBook ? `<td><a href="#book/${loan.book_id}">${escapeHtml(loan.book_title)}</a><span class="table-secondary">${escapeHtml(loan.book_author)}</span></td>` : ''}
-      <td data-label="Member">${escapeHtml(loan.member_name)}</td>
-      <td class="date-cell" data-label="Checked out">${showDate(loan.checked_out_on)}</td>
-      <td class="date-cell${loan.status === 'overdue' ? ' date-red' : ''}" data-label="Due date">${showDate(loan.due_date)}</td>
-      <td data-label="Status"><span class="tag ${loan.status}">${statusLabels[loan.status]}</span>
-        ${loan.returned_on ? `<span class="table-secondary">${showDate(loan.returned_on)}</span>` : ''}</td>
-      <td class="row-actions">${loan.returned_on ? '' : button('Return', 'return-loan', { id: loan.id, style: 'small' })}</td>
-    </tr>`).join('')}
-    </tbody></table></div>`;
+  const columns = ['Member', 'Checked out', 'Due date', 'Status'];
+  if (showBook) columns.unshift('Book');
+  const rows = loans.map((loan) => {
+    const title = showBook ? element('td', {}, link(loan.book_title, `book/${loan.book_id}`),
+      element('span', { class: 'table-secondary' }, loan.book_author)) : null;
+    const returnedDate = loan.returned_on ? element('span', { class: 'table-secondary' }, showDate(loan.returned_on)) : null;
+    const action = loan.returned_on ? null : button('Return', 'return-loan', { id: loan.id, style: 'small' });
+    return element('tr', {}, title,
+      element('td', { 'data-label': 'Member' }, loan.member_name),
+      element('td', { class: 'date-cell', 'data-label': 'Checked out' }, showDate(loan.checked_out_on)),
+      element('td', { class: loan.status === 'overdue' ? 'date-cell date-red' : 'date-cell', 'data-label': 'Due date' },
+        showDate(loan.due_date)),
+      element('td', { 'data-label': 'Status' }, tag(statusLabels[loan.status], loan.status), returnedDate),
+      element('td', { class: 'row-actions' }, action));
+  });
+  return table('Loan records', columns, rows);
 }
 
 function loanScreen(section, memberId) {
@@ -190,65 +208,63 @@ function loanScreen(section, memberId) {
   else if (filter === 'active') loans = loans.filter((loan) => loan.status !== 'returned');
   else if (filter === 'overdue') loans = loans.filter((loan) => loan.status === 'overdue');
   else loans = loans.filter((loan) => loan.status === 'returned');
+
   const tabs = [
     ['active', 'Active', 'loans'], ['overdue', 'Overdue', 'loans/overdue'], ['history', 'Returned', 'loans/history'],
   ];
-  return `
-    ${heading('Loans', member ? `Loan history for ${escapeHtml(member.name)}.` : 'Track due dates and check books back in.')}
-    <nav class="loan-tabs" aria-label="Loan status">
-      ${tabs.map(([key, label, path]) => `<a href="#${path}"${!member && key === filter ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
-    </nav>
-    ${loansTable(loans)}`;
+  return element('div', {},
+    heading('Loans', member ? `Loan history for ${member.name}.` : 'Track due dates and check books back in.'),
+    element('nav', { class: 'loan-tabs', 'aria-label': 'Loan status' },
+      ...tabs.map(([key, label, path]) => link(label, path, { 'aria-current': !member && key === filter ? 'page' : null }))),
+    loansTable(loans));
 }
 
 function memberScreen() {
-  return `
-    ${heading('Members', 'Manage library members and see what they have borrowed.', button('+ Add member', 'add-member'))}
-    <div class="toolbar">${search('Search members', 'member-search', filters.member, 'Search by name or email')}</div>
-    <div id="members-list"></div>`;
+  return element('div', {},
+    heading('Members', 'Manage library members and see what they have borrowed.', button('+ Add member', 'add-member')),
+    element('div', { class: 'toolbar' }, search('Search members', 'member-search', filters.member, 'Search by name or email')),
+    element('div', { id: 'members-list' }));
 }
 
 function renderMembers() {
   const query = filters.member.trim().toLowerCase();
   const members = library.members.filter((member) => `${member.name} ${member.email}`.toLowerCase().includes(query));
-  document.querySelector('#members-list').innerHTML = members.length ? `
-    <div class="panel table-panel" tabindex="0" role="region" aria-label="Member records">
-      <table><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Joined</th>
-      <th scope="col">Active loans</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
-      <tbody>${members.map((member) => `<tr>
-        <td><span class="member-name"><span class="avatar" aria-hidden="true">${escapeHtml(member.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase())}</span>
-        <a href="#loans/member/${member.id}">${escapeHtml(member.name)}</a></span></td>
-        <td data-label="Email">${escapeHtml(member.email)}</td><td class="date-cell" data-label="Joined">${showDate(member.joined_on)}</td>
-        <td data-label="Active loans">${member.active}</td><td class="row-actions">${button('Edit', 'edit-member', { id: member.id, style: 'small' })}</td>
-      </tr>`).join('')}</tbody></table></div>` : empty('No matching members', 'Try a different name or email.');
+  const rows = members.map((member) => {
+    const initials = member.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+    return element('tr', {},
+      element('td', {}, element('span', { class: 'member-name' },
+        element('span', { class: 'avatar', 'aria-hidden': 'true' }, initials), link(member.name, `loans/member/${member.id}`))),
+      element('td', { 'data-label': 'Email' }, member.email),
+      element('td', { class: 'date-cell', 'data-label': 'Joined' }, showDate(member.joined_on)),
+      element('td', { 'data-label': 'Active loans' }, member.active),
+      element('td', { class: 'row-actions' }, button('Edit', 'edit-member', { id: member.id, style: 'small' })));
+  });
+  const result = rows.length ? table('Member records', ['Name', 'Email', 'Joined', 'Active loans'], rows)
+    : empty('No matching members', 'Try a different name or email.');
+  document.querySelector('#members-list').replaceChildren(result);
 }
 
 function bookScreen(book) {
-  if (!book) return heading('Book not found', 'Open the catalog to choose another book.', '<a class="button" href="#catalog">Back to catalog</a>');
+  if (!book) return heading('Book not found', 'Open the catalog to choose another book.',
+    link('Back to catalog', 'catalog', { class: 'button' }));
   const history = library.loans.filter((loan) => loan.book_id === book.id);
-  return `
-    <a class="back-link" href="#catalog">← Back to catalog</a>
-    <article class="panel detail">
-      ${cover(book)}
-      <div>
-        <span class="tag">${escapeHtml(book.category)}</span>
-        <h1 class="detail-title">${escapeHtml(book.title)}</h1>
-        <p class="byline">${escapeHtml(book.author)}</p>
-        ${book.description ? `<p class="description">${escapeHtml(book.description)}</p>` : ''}
-        <dl class="book-meta">
-          <div><dt>Available copies</dt><dd>${book.available} of ${book.copies}</dd></div>
-          ${book.isbn ? `<div><dt>ISBN</dt><dd>${escapeHtml(book.isbn)}</dd></div>` : ''}
-        </dl>
-        <div class="detail-actions">
-          ${button(book.available ? 'Check out book' : 'All copies on loan', 'new-loan', { id: book.id, style: 'primary', disabled: !book.available })}
-          ${button('Edit book', 'edit-book', { id: book.id })}
-        </div>
-      </div>
-    </article>
-    <section class="section" aria-labelledby="history-title">
-      <div class="section-heading"><h2 id="history-title">Loan history</h2></div>
-      ${loansTable(history, false)}
-    </section>`;
+  const copies = element('div', {}, element('dt', {}, 'Available copies'), element('dd', {}, `${book.available} of ${book.copies}`));
+  const isbn = book.isbn ? element('div', {}, element('dt', {}, 'ISBN'), element('dd', {}, book.isbn)) : null;
+  const checkout = button(book.available ? 'Check out book' : 'All copies on loan',
+    'new-loan', { id: book.id, style: 'primary', disabled: !book.available });
+  return element('div', {},
+    link('← Back to catalog', 'catalog', { class: 'back-link' }),
+    element('article', { class: 'panel detail' }, cover(book),
+      element('div', {},
+        tag(book.category),
+        element('h1', { class: 'detail-title' }, book.title),
+        element('p', { class: 'byline' }, book.author),
+        book.description ? element('p', { class: 'description' }, book.description) : null,
+        element('dl', { class: 'book-meta' }, copies, isbn),
+        element('div', { class: 'detail-actions' }, checkout, button('Edit book', 'edit-book', { id: book.id })))),
+    element('section', { class: 'section', 'aria-labelledby': 'history-title' },
+      element('div', { class: 'section-heading' }, element('h2', { id: 'history-title' }, 'Loan history')),
+      loansTable(history, false)));
 }
 
 function render() {
@@ -279,30 +295,35 @@ function render() {
   const navCount = document.querySelector('#overdue-count');
   navCount.textContent = String(overdue);
   navCount.hidden = !overdue;
-  for (const link of document.querySelectorAll('.navigation a')) {
-    if (link.dataset.page === nav) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
+  for (const item of document.querySelectorAll('.navigation a')) {
+    if (item.dataset.page === nav) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
   }
-  screen.innerHTML = content;
+  screen.replaceChildren(content);
   if (nav === 'members') renderMembers();
   if (nav === 'catalog' && page !== 'book') renderBooks();
 }
 
-function input(name, label, value = '', attributes = '', wide = false) {
-  return `<div class="field${wide ? ' wide' : ''}"><label for="field-${name}">${label}</label>
-    <input id="field-${name}" name="${name}" value="${escapeHtml(value)}" ${attributes}></div>`;
+function field(name, label, control, wide = false) {
+  const id = `field-${name}`;
+  control.id = id;
+  control.name = name;
+  return element('div', { class: wide ? 'field wide' : 'field' }, element('label', { for: id }, label), control);
 }
 
-function select(name, label, options) {
-  return `<div class="field"><label for="field-${name}">${label}</label>
-    <select id="field-${name}" name="${name}" required>${options}</select></div>`;
+function input(name, label, value = '', attributes = {}, wide = false) {
+  return field(name, label, element('input', { value, ...attributes }), wide);
 }
 
-function openEditor(config, markup) {
+function select(name, label, choices, selected) {
+  return field(name, label, element('select', { required: true }, ...options(choices, selected)));
+}
+
+function openEditor(config, ...controls) {
   editor = config;
   document.querySelector('#dialog-title').textContent = config.title;
   save.textContent = config.submit;
-  fields.innerHTML = markup;
+  fields.replaceChildren(...controls);
   errorBox.hidden = true;
   dialog.showModal();
   const first = fields.querySelector('input, select, textarea');
@@ -315,15 +336,13 @@ function bookEditor(book) {
     submit: 'Save book', path: book ? `books/${book.id}` : 'books',
     method: book ? 'PUT' : 'POST', notice: book ? 'Book updated.' : 'Book added to the catalog.',
     next: ({ id }) => `book/${id}`,
-  }, `<div class="fields-grid">
-    ${input('title', 'Title', book?.title, 'required maxlength="120"', true)}
-    ${input('author', 'Author', book?.author, 'required maxlength="100"', true)}
-    ${select('category', 'Category', library.categories.map((item) => option(item, item, book?.category)).join(''))}
-    ${input('copies', 'Total copies', book?.copies ?? 1, 'type="number" required min="1" max="50" step="1"')}
-    ${input('isbn', 'ISBN (optional)', book?.isbn, 'maxlength="24"', true)}
-    <div class="field wide"><label for="field-description">Description (optional)</label>
-    <textarea id="field-description" name="description" maxlength="600">${escapeHtml(book?.description)}</textarea></div>
-  </div>`);
+  }, element('div', { class: 'fields-grid' },
+    input('title', 'Title', book?.title, { required: true, maxlength: 120 }, true),
+    input('author', 'Author', book?.author, { required: true, maxlength: 100 }, true),
+    select('category', 'Category', library.categories.map((item) => [item, item]), book?.category),
+    input('copies', 'Total copies', book?.copies ?? 1, { type: 'number', required: true, min: 1, max: 50, step: 1 }),
+    input('isbn', 'ISBN (optional)', book?.isbn, { maxlength: 24 }, true),
+    field('description', 'Description (optional)', element('textarea', { maxlength: 600 }, book?.description), true)));
 }
 
 function memberEditor(member) {
@@ -331,36 +350,33 @@ function memberEditor(member) {
     title: member ? 'Edit member' : 'Add member', submit: 'Save member',
     path: member ? `members/${member.id}` : 'members',
     method: member ? 'PUT' : 'POST', notice: member ? 'Member updated.' : 'Member registered.',
-  }, `
-    ${input('name', 'Full name', member?.name, 'required maxlength="90" autocomplete="name"')}
-    ${input('email', 'Email', member?.email, 'required type="email" maxlength="160" autocomplete="email"')}
-  `);
+  },
+  input('name', 'Full name', member?.name, { required: true, maxlength: 90, autocomplete: 'name' }),
+  input('email', 'Email', member?.email, { required: true, type: 'email', maxlength: 160, autocomplete: 'email' }));
 }
 
 function loanEditor(bookId) {
   const books = library.books.filter((book) => book.available > 0);
   if (!books.length) return notify('There are no books available to lend.');
   if (!library.members.length) return notify('Add a member before making a loan.');
-  const choices = [option('', 'Choose a book', bookId || ''),
-    ...books.map((book) => option(book.id, `${book.title} (${book.available} available)`, bookId))];
-  const members = [option('', 'Choose a member', ''),
-    ...library.members.map((member) => option(member.id, `${member.name} · ${member.email}`))];
+  const choices = [['', 'Choose a book'], ...books.map((book) => [book.id, `${book.title} (${book.available} available)`])];
+  const members = [['', 'Choose a member'],
+    ...library.members.map((member) => [member.id, `${member.name} · ${member.email}`])];
   openEditor({
     title: 'New loan', submit: 'Check out', path: 'loans', method: 'POST', notice: 'Book checked out.',
     next: () => route().page === 'book' ? location.hash.slice(1) : 'loans',
-  }, `
-    ${select('bookId', 'Book', choices.join(''))}
-    ${select('memberId', 'Member', members.join(''))}
-    ${input('dueDate', 'Due date', library.defaultDue, `type="date" required min="${library.today}"`)}
-  `);
+  },
+  select('bookId', 'Book', choices, bookId || ''),
+  select('memberId', 'Member', members, ''),
+  input('dueDate', 'Due date', library.defaultDue, { type: 'date', required: true, min: library.today }));
 }
 
 function returnEditor(loan) {
   openEditor({
     title: 'Return book', submit: 'Confirm return', path: `loans/${loan.id}/return`,
     method: 'PATCH', notice: 'Book returned. A copy is available again.',
-  }, `<p class="confirm-copy">Mark <strong>${escapeHtml(loan.book_title)}</strong> as returned by
-    <strong>${escapeHtml(loan.member_name)}</strong>?</p>`);
+  }, element('p', { class: 'confirm-copy' }, 'Mark ', element('strong', {}, loan.book_title),
+    ' as returned by ', element('strong', {}, loan.member_name), '?'));
 }
 
 async function refresh() {
@@ -372,7 +388,7 @@ async function load() {
   try {
     await refresh();
   } catch {
-    screen.innerHTML = `${heading('Library unavailable', 'The library server could not be reached.', button('Retry', 'retry'))}`;
+    screen.replaceChildren(heading('Library unavailable', 'The library server could not be reached.', button('Retry', 'retry')));
   }
 }
 
