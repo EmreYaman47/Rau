@@ -2,7 +2,10 @@
 
 A small circulation desk for a campus library. Staff can find books, register members, check out available copies and record returns. The Overdue view lists open loans whose due dates have passed.
 
-[Watch the 58-second demo](https://raw.githubusercontent.com/EmreYaman47/Rau/main/campus-library/campus-library-demo.mp4) · [Download MP4](./campus-library-demo.mp4?raw=true)
+## Video demos
+
+- [Loans and returns (0:58)](https://raw.githubusercontent.com/EmreYaman47/Rau/main/campus-library/campus-library-demo.mp4) — Register a reader, check out a book and process an overdue return. [Download MP4](./campus-library-demo.mp4?raw=true)
+- [Catalog management (1:05)](./catalog-management.mp4?raw=true) — Catch a duplicate ISBN, find the existing title and update its copy count. The video uses a separate SQLite file in regular mode to show what survives a server restart.
 
 ## Project team
 
