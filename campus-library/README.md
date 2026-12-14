@@ -10,6 +10,8 @@ A small circulation desk for a campus library. Staff can find books, register me
 
 Mehmet developed the concept for Campus Library, designed the app and implemented most of its features.
 
+We used AI to help write code, troubleshoot technical issues and test the app.
+
 ## Run it
 
 Install Node.js 24 or newer. The database uses Node's built-in `node:sqlite` module, so older versions cannot start the app. Check with `node -v`. From this folder, run `npm ci` once, then choose one of these:
