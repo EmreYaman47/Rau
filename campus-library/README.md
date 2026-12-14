@@ -18,7 +18,7 @@ Install Node.js 24 or newer. The database uses Node's built-in `node:sqlite` mod
 
 | Command | Data |
 | --- | --- |
-| `npm start` | Regular use. The first run creates `data/library.sqlite` with eight sample books, five fictional members and example loans. Later runs keep every change. |
+| `npm start` | Regular use. The first run creates `data/library.sqlite` with nine sample books, five fictional members and example loans. Later runs keep every change. |
 | `npm run demo` | Class demo. Every launch starts from the same fresh sample records in an in-memory database. Changes disappear when you stop the server, and `data/library.sqlite` is never opened or changed. |
 
 Open [Campus Library](http://127.0.0.1:3000). Set `CAMPUS_LIBRARY_PORT` to use another port. Run `npm run dev` to restart the development server when source files change.

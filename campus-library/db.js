@@ -85,9 +85,21 @@ export function openLibrary(file) {
       ON loans (book_id, member_id) WHERE returned_on IS NULL;
   `);
   transaction(db, () => {
-    if (db.prepare('PRAGMA user_version').get().user_version === 0) {
-      seed(db);
-      db.exec('PRAGMA user_version = 1');
+    const version = db.prepare('PRAGMA user_version').get().user_version;
+    if (version === 0) seed(db);
+    if (version < 2) {
+      // Keep any copy already added by library staff.
+      db.exec(`
+        INSERT INTO books (title, author, isbn, category, copies, description, cover, tone)
+        SELECT 'The Stars My Destination', 'Alfred Bester', '9780575094192', 'Science Fiction', 1,
+          'Stranded in a wrecked spaceship, Gully Foyle sets out to find the crew that left him behind.',
+          'stars-my-destination', 'lavender'
+        WHERE NOT EXISTS (
+          SELECT 1 FROM books WHERE isbn IN ('9780575094192', '0575094192')
+            OR (title = 'The Stars My Destination' COLLATE NOCASE AND author = 'Alfred Bester' COLLATE NOCASE)
+        );
+        PRAGMA user_version = 2;
+      `);
     }
   });
   return db;

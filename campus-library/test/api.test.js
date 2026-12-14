@@ -27,7 +27,11 @@ test('catalog, members and overdue loans use the same library records', async (c
   const request = await openTestLibrary(context);
   const { status, data } = await request('library');
   assert.equal(status, 200);
-  assert.equal(data.books.length, 8);
+  assert.equal(data.books.length, 9);
+  const bester = data.books.find((book) => book.isbn === '9780575094192');
+  assert.equal(bester.title, 'The Stars My Destination');
+  assert.equal(bester.author, 'Alfred Bester');
+  assert.equal(bester.available, 1);
   assert.equal(data.members.length, 5);
   const overdue = data.loans.filter((loan) => loan.status === 'overdue');
   assert.equal(overdue.length, 2);
