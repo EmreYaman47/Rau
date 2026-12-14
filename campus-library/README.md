@@ -4,14 +4,14 @@ A small circulation desk for a campus library. Staff can find books, register me
 
 ## Run it
 
-Install Node.js 24 or newer. From this folder, run:
+Install Node.js 24 or newer. The database uses Node's built-in `node:sqlite` module, so older versions cannot start the app. Check with `node -v`. From this folder, run `npm ci` once, then choose one of these:
 
-```sh
-npm ci
-npm start
-```
+| Command | Data |
+| --- | --- |
+| `npm start` | Regular use. The first run creates `data/library.sqlite` with eight sample books, five fictional members and example loans. Later runs keep every change. |
+| `npm run demo` | Class demo. Every launch starts from the same fresh sample records in an in-memory database. Changes disappear when you stop the server, and `data/library.sqlite` is never opened or changed. |
 
-Open [Campus Library](http://127.0.0.1:3000). The first run creates `data/library.sqlite` and adds eight sample books, five fictional members and example loans. Subsequent runs keep the existing records. Set `CAMPUS_LIBRARY_PORT` to use another port. Run `npm run dev` to restart the development server when source files change.
+Open [Campus Library](http://127.0.0.1:3000). Set `CAMPUS_LIBRARY_PORT` to use another port. Run `npm run dev` to restart the development server when source files change.
 
 ## Four screens
 
@@ -23,6 +23,8 @@ Open [Campus Library](http://127.0.0.1:3000). The first run creates `data/librar
 | Loans | Check out and return books. Switch between active, overdue and returned loans. |
 
 ## Demo
+
+Start the server with `npm run demo` so the steps below match the sample data. Stop it with Ctrl+C and start it again to repeat the demo from the beginning. Step 3 refreshes the browser page; the record stays because the server keeps running.
 
 1. Open **Piranesi** from the catalog. One of its two copies is already on loan.
 2. Select **Check out book**, choose Amelia Reed and keep the proposed due date. Availability changes to **0 of 2**.

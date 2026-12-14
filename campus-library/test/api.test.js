@@ -44,6 +44,12 @@ test('book and member edits persist and validate their form data', async (contex
   const invalidBook = await request('books', 'POST', { ...book, title: ' ' });
   assert.equal(invalidBook.status, 400);
   assert.equal(invalidBook.data.field, 'title');
+  for (const copies of ['', 2.5, 0, 51]) {
+    const invalidCopies = await request('books', 'POST', { ...book, copies });
+    assert.equal(invalidCopies.status, 400);
+    assert.equal(invalidCopies.data.field, 'copies');
+    assert.equal(invalidCopies.data.error, 'Enter a whole number of copies from 1 to 50.');
+  }
   const addedBook = await request('books', 'POST', book);
   assert.equal(addedBook.status, 201);
   const editedBook = await request(`books/${addedBook.data.id}`, 'PUT', { ...book, copies: 3 });

@@ -33,8 +33,11 @@ function readBook(body) {
   if (isbn && !/^(\d{9}[\dX]|\d{13})$/.test(isbn)) {
     throw new LibraryError('Use a 10- or 13-character ISBN.', 'invalid', 'isbn');
   }
-  const copies = id(body?.copies, 'copies');
-  if (copies > 50) throw new LibraryError('Enter between 1 and 50 copies.', 'invalid', 'copies');
+  const copiesText = String(body?.copies ?? '').trim();
+  const copies = Number(copiesText);
+  if (!/^\d+$/.test(copiesText) || copies < 1 || copies > 50) {
+    throw new LibraryError('Enter a whole number of copies from 1 to 50.', 'invalid', 'copies');
+  }
   return { title, author, category, description, isbn, copies };
 }
 
