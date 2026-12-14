@@ -2,6 +2,8 @@
 
 A small circulation desk for a campus library. Staff can find books, register members, check out available copies and record returns. The Overdue view lists open loans whose due dates have passed.
 
+**[Download Campus Library (ZIP, 13 MB)](https://raw.githubusercontent.com/EmreYaman47/Rau/main/downloads/Campus-Library.zip)** · Includes the source code, tests, setup instructions and both videos.
+
 ## Video demos
 
 - [Loans and returns (0:58)](https://raw.githubusercontent.com/EmreYaman47/Rau/main/campus-library/campus-library-demo.mp4) — Register a reader, check out a book and process an overdue return. [Download MP4](./campus-library-demo.mp4?raw=true)
