@@ -45,6 +45,18 @@ Start the server with `npm run demo` so the steps below match the sample data. S
 4. Open **Overdue**. Return Maya Santos’s overdue copy of Piranesi. The overdue list updates and a copy becomes available again.
 5. Open **Loans → Returned** to show where the record went.
 
+## Small fixes between versions
+
+I didn’t make a separate commit for every small fix. A few ended up in the larger updates.
+
+For example, sending `2.5` for **Total copies** used to give me “Choose a valid record.” It sounded like I’d picked the wrong book. I changed the message to “Enter a whole number of copies from 1 to 50.”
+
+The app also tried to read every server response as JSON, even when it got an HTML error page. I added a check so the app can show the HTTP error code in that case.
+
+Repeating the *Piranesi* demo was a bit awkward. If I checked out the last copy and restarted the app, it was still on loan. That’s exactly what I wanted for everyday use, so I added a separate demo mode. With `npm run demo`, I can start over without touching the regular database.
+
+I added tests for two cases that are hard to show in the demo. If two people try to borrow the last copy at the same time, only one gets it. If the same return goes through twice, the available count only goes up once.
+
 ## How it follows the course examples
 
 | Material from Teams | Where to see the same idea in Campus Library |
