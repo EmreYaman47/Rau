@@ -4,6 +4,12 @@ A small circulation desk for a campus library. Staff can find books, register me
 
 [Watch the 58-second demo](https://raw.githubusercontent.com/EmreYaman47/Rau/main/campus-library/campus-library-demo.mp4) · [Download MP4](./campus-library-demo.mp4?raw=true)
 
+## Project team
+
+**Mehmet Emre YAMAN** and **Ekrem PINAR**
+
+Mehmet developed the concept for Campus Library, designed the app and implemented most of its features.
+
 ## Run it
 
 Install Node.js 24 or newer. The database uses Node's built-in `node:sqlite` module, so older versions cannot start the app. Check with `node -v`. From this folder, run `npm ci` once, then choose one of these:
