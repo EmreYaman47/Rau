@@ -10,7 +10,7 @@ A small circulation desk for a campus library. Staff can find books, register me
 
 Mehmet developed the concept for Campus Library, designed the app and implemented most of its features.
 
-We used AI during development, including for troubleshooting and testing.
+AI was also used for technical support and testing.
 
 ## Run it
 
